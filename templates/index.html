@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git Hub - Proje Analiz Merkezi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+            background: #0d1117;
+            min-height: 100vh;
+            color: #e6edf3;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 20px 0;
+            box-shadow: 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .header h1 {
+            text-align: center;
+            color: #f0f6fc;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            text-align: center;
+            color: #8b949e;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            padding: 30px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #e6edf3;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #30363d;
+            border-radius: 50%;
+            border-top: 4px solid #58a6ff;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 1px #58a6ff;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            color: #8b949e;
+        }
+
+        .tracked { color: #3fb950; }
+        .ignored { color: #f85149; }
+        .untracked { color: #d29922; }
+        .modified { color: #a5a5ff; }
+
+        .files-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .file-panel {
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 25px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #30363d;
+        }
+
+        .panel-icon {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        .panel-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            background: #262c36;
+            border-color: #58a6ff;
+        }
+
+        .file-icon {
+            margin-right: 12px;
+            font-size: 1.2em;
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #e6edf3;
+        }
+
+        .file-details {
+            font-size: 0.9em;
+            color: #8b949e;
+        }
+
+        .file-size {
+            font-size: 0.8em;
+            color: #656d76;
+            margin-left: auto;
+        }
+
+        .project-info {
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .project-info h3 {
+            color: #f0f6fc;
+            margin-bottom: 10px;
+        }
+
+        .project-info p {
+            color: #8b949e;
+        }
+
+        .error {
+            background: #da3633;
+            color: #f0f6fc;
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid #f85149;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #161b22;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+
+        /* GitHub-style badges */
+        .github-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1;
+            border-radius: 6px;
+            margin-left: 8px;
+        }
+
+        .badge-success { background: #238636; color: #fff; }
+        .badge-danger { background: #da3633; color: #fff; }
+        .badge-warning { background: #bf8700; color: #fff; }
+        .badge-info { background: #0969da; color: #fff; }
+
+        /* GitHub status badges - smaller size */
+        .github-badge {
+            font-size: 11px !important;
+            padding: 2px 6px !important;
+            border-radius: 4px !important;
+        }
+
+        /* Remote Management Buttons */
+        .remote-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .remote-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .remote-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .remote-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-check { background: #238636; color: #fff; }
+        .btn-check:hover { background: #2ea043; }
+
+        .btn-remove { background: #da3633; color: #fff; }
+        .btn-remove:hover { background: #e85d5d; }
+
+        .btn-add { background: #0969da; color: #fff; }
+        .btn-add:hover { background: #1a7f37; }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: #21262d;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            width: 500px;
+            max-width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            color: #f0f6fc;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close {
+            color: #8b949e;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #f0f6fc;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #f0f6fc;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 8px 12px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #f0f6fc;
+            font-size: 14px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+
+        /* GitHub Legend Styles */
+        .github-legend {
+            margin-top: 30px;
+            padding: 20px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+        }
+
+        .github-legend h3 {
+            color: #f0f6fc;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 6px;
+            transition: border-color 0.2s ease;
+        }
+
+        .legend-item:hover {
+            border-color: #30363d;
+        }
+
+        .legend-text {
+            flex: 1;
+        }
+
+        .legend-text strong {
+            color: #f0f6fc;
+            font-size: 14px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .legend-text p {
+            color: #8b949e;
+            font-size: 13px;
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        .legend-text code {
+            background: #21262d;
+            color: #79c0ff;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .files-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>
+                <svg height="32" width="32" viewBox="0 0 16 16" style="vertical-align: middle; margin-right: 10px;">
+                    <path fill="#f0f6fc" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                </svg>
+                Git Hub - Proje Analiz Merkezi
+            </h1>
+            <p>Git dosya takip sistemi ve proje analizi</p>
+            <div style="margin-top: 10px; font-size: 0.9em; color: #8b949e;">
+                <span id="instance-info">Instance ID: Loading...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container">
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Proje analiz ediliyor...</p>
+            </div>
+
+            <div id="content" style="display: none;">
+                <div class="project-info">
+                    <h3>📁 Proje Bilgileri</h3>
+                    <p id="project-path"></p>
+                    <div id="repo-status" style="margin-top: 15px;"></div>
+                </div>
+
+                <!-- Arama ve Filtreleme -->
+                <div class="search-filter-section" style="margin: 20px 0; padding: 15px; background: #161b22; border: 1px solid #30363d; border-radius: 6px;">
+                    <div style="display: grid; grid-template-columns: 1fr auto auto auto; gap: 15px; align-items: center;">
+                        <style>
+                            @media (max-width: 768px) {
+                                .search-filter-section > div {
+                                    display: flex !important;
+                                    flex-direction: column !important;
+                                    gap: 10px !important;
+                                }
+                                .search-filter-section select, .search-filter-section button {
+                                    width: 100% !important;
+                                    min-width: unset !important;
+                                }
+                            }
+                        </style>
+                        <div>
+                            <input type="text" id="search-input" placeholder="Dosya ara... (örn: .py, config, src/)" 
+                                   style="width: 100%; padding: 10px 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; font-size: 14px;"
+                                   oninput="filterFiles()">
+                        </div>
+                        <div>
+                            <select id="category-filter" onchange="filterFiles()" 
+                                    style="min-width: 180px; padding: 10px 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; font-size: 14px;">
+                                <option value="all">Tüm Kategoriler</option>
+                                <option value="tracked">GitHub'a Gönderilmiş</option>
+                                <option value="ignored">Ignore Edilen</option>
+                                <option value="untracked">Henüz Eklenmemiş</option>
+                                <option value="modified">Değiştirilmiş</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="status-filter" onchange="filterFiles()" 
+                                    style="min-width: 160px; padding: 10px 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; font-size: 14px;">
+                                <option value="all">Tüm Durumlar</option>
+                                <option value="github-exists">✓ GitHub'da</option>
+                                <option value="github-missing">✗ GitHub'da yok</option>
+                                <option value="gitignore">ℹ .gitignore</option>
+                                <option value="empty-dir">📁 Boş Klasör</option>
+                                <option value="directory-with-files">📂 Klasör</option>
+                                <option value="empty-file">📄 Boş Dosya</option>
+                                <option value="large-file">📦 Büyük Dosya</option>
+                                <option value="remote-missing">⚠ Remote yok</option>
+                                <option value="branch-missing">⚠ Branch yok</option>
+                                <option value="file-not-exists">❌ Mevcut Değil</option>
+                                <option value="permission-denied">🔒 Erişim Hatası</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button onclick="clearFilters()" 
+                                    style="padding: 10px 16px; background: #238636; border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 14px; white-space: nowrap;">
+                                🗑️ Temizle
+                            </button>
+                        </div>
+                    </div>
+                    <div id="filter-results" style="margin-top: 10px; font-size: 12px; color: #8b949e;"></div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number tracked" id="tracked-count">0</div>
+                        <div class="stat-label">GitHub'a Gönderilmiş Dosyalar</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number ignored" id="ignored-count">0</div>
+                        <div class="stat-label">Ignore Edilen Dosyalar</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number untracked" id="untracked-count">0</div>
+                        <div class="stat-label">Henüz Eklenmemiş Dosyalar</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number modified" id="modified-count">0</div>
+                        <div class="stat-label">Değiştirilmiş Dosyalar</div>
+                    </div>
+                </div>
+
+                <div class="files-container">
+                    <div class="file-panel">
+                        <div class="panel-header">
+                            <svg class="panel-icon" width="20" height="20" viewBox="0 0 16 16" fill="#3fb950">
+                                <path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"/>
+                            </svg>
+                            <span class="panel-title">GitHub'a Gönderilmiş Dosyalar <span class="github-badge badge-success">Zaten GitHub'da</span></span>
+                        </div>
+                        <ul class="file-list" id="tracked-files"></ul>
+                    </div>
+
+                    <div class="file-panel">
+                        <div class="panel-header">
+                            <svg class="panel-icon" width="20" height="20" viewBox="0 0 16 16" fill="#f85149">
+                                <path d="M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z"/>
+                            </svg>
+                            <span class="panel-title">Ignore Edilen Dosyalar <span class="github-badge badge-danger">GitHub'a Gönderilmez</span></span>
+                        </div>
+                        <ul class="file-list" id="ignored-files"></ul>
+                    </div>
+                </div>
+
+                <div class="files-container" style="margin-top: 20px;">
+                    <div class="file-panel">
+                        <div class="panel-header">
+                            <svg class="panel-icon" width="20" height="20" viewBox="0 0 16 16" fill="#d29922">
+                                <path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0114.082 15H1.918a1.75 1.75 0 01-1.543-2.575L6.457 1.047zM8 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 018 5zm0 8a1 1 0 100-2 1 1 0 000 2z"/>
+                            </svg>
+                            <span class="panel-title">Henüz Eklenmemiş Dosyalar <span class="github-badge badge-warning">git add Bekliyor</span></span>
+                        </div>
+                        <ul class="file-list" id="untracked-files"></ul>
+                    </div>
+
+                    <div class="file-panel">
+                        <div class="panel-header">
+                            <svg class="panel-icon" width="20" height="20" viewBox="0 0 16 16" fill="#a5a5ff">
+                                <path d="M11.013 1.427a1.75 1.75 0 012.474 0l1.086 1.086a1.75 1.75 0 010 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 01-.927-.928l.929-3.25a1.75 1.75 0 01.445-.758l8.61-8.61zm1.414 1.06a.25.25 0 00-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 000-.354l-1.086-1.086zM11.189 6.25L9.75 4.81l-6.286 6.287a.25.25 0 00-.064.108l-.558 1.953 1.953-.558a.249.249 0 00.108-.064l6.286-6.286z"/>
+                            </svg>
+                            <span class="panel-title">Değiştirilmiş Dosyalar <span class="github-badge badge-info">git commit Bekliyor</span></span>
+                        </div>
+                        <ul class="file-list" id="modified-files"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <!-- Dosya Kategorileri Açıklaması -->
+            <div class="github-legend">
+                <h3>📊 Dosya Kategorileri Açıklaması</h3>
+                <div class="legend-grid">
+                    <div class="legend-item">
+                        <span class="github-badge badge-success">GitHub'a Gönderilmiş</span>
+                        <div class="legend-text">
+                            <strong>Zaten GitHub'da bulunan dosyalar</strong>
+                            <p>Bu dosyalar Git tarafından takip ediliyor ve GitHub repository'sinde mevcut. Herhangi bir sorun yoksa bu dosyalar güvenli.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-danger">Ignore Edilen</span>
+                        <div class="legend-text">
+                            <strong>.gitignore dosyasında belirtilen dosyalar</strong>
+                            <p>Bu dosyalar kasıtlı olarak GitHub'a gönderilmez. Cache, log, geçici dosyalar vb. Eğer ignore'da olup GitHub'da da varsa uyarı gösterilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">Henüz Eklenmemiş</span>
+                        <div class="legend-text">
+                            <strong>Git'e henüz eklenmemiş yeni dosyalar</strong>
+                            <p>Bu dosyalar için önce <code>git add dosya_adi</code> sonra <code>git commit -m "mesaj"</code> ve <code>git push</code> yapmanız gerekiyor.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-info">Değiştirilmiş</span>
+                        <div class="legend-text">
+                            <strong>Üzerinde değişiklik yapılmış dosyalar</strong>
+                            <p>Bu dosyalar daha önce commit edilmiş ama sonradan değiştirilmiş. <code>git commit -am "mesaj"</code> ve <code>git push</code> yaparak güncelleyebilirsiniz.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dosya Durum Badge'leri Açıklaması -->
+            <div class="github-legend" style="margin-top: 20px;">
+                <h3>🏷️ Dosya Durum İşaretleri Açıklaması</h3>
+                <div class="legend-grid">
+                    <div class="legend-item">
+                        <span class="github-badge badge-success">✓ GitHub'da</span>
+                        <div class="legend-text">
+                            <strong>Dosya GitHub'da mevcut</strong>
+                            <p>Bu dosya başarıyla GitHub repository'sine yüklenmiş ve güncel durumda.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-danger">✗ GitHub'da yok</span>
+                        <div class="legend-text">
+                            <strong>Dosya GitHub'da bulunamadı</strong>
+                            <p>Dosya local'de var ama GitHub'a henüz yüklenmemiş. Commit ve push yapmanız gerekiyor.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- GitHub Durum İşaretleri -->
+                    <div class="legend-item">
+                        <span class="github-badge badge-info">ℹ .gitignore</span>
+                        <div class="legend-text">
+                            <strong>Ignore pattern'i ile eşleşti</strong>
+                            <p>Bu dosya .gitignore kuralları tarafından ignore edilmiş. Normal durumdur.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Repository Visibility İşaretleri -->
+                    <div class="legend-item">
+                        <span class="github-badge badge-success">🌐 Public</span>
+                        <div class="legend-text">
+                            <strong>Herkese açık repository</strong>
+                            <p>Bu repository internet üzerinden herkes tarafından görülebilir ve erişilebilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">🔒 Private</span>
+                        <div class="legend-text">
+                            <strong>Gizli repository</strong>
+                            <p>Bu repository sadece siz ve yetki verdiğiniz kişiler tarafından görülebilir.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Dosya/Klasör Durum İşaretleri -->
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">📁 Boş Klasör</span>
+                        <div class="legend-text">
+                            <strong>İçi boş klasör</strong>
+                            <p>Git boş klasörleri takip etmez. İçine dosya ekleyince Git'e dahil olur.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-info">📂 Klasör</span>
+                        <div class="legend-text">
+                            <strong>İçinde dosya olan klasör</strong>
+                            <p>Git klasörleri değil, içindeki dosyaları takip eder. Klasör durumu dosyalarına bağlıdır.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">📄 Boş Dosya</span>
+                        <div class="legend-text">
+                            <strong>İçeriği olmayan dosya</strong>
+                            <p>Dosya mevcut ama içi boş. Git boş dosyaları takip eder ama GitHub'da görünmeyebilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-danger">📦 Büyük Dosya</span>
+                        <div class="legend-text">
+                            <strong>Çok büyük dosya (>100MB)</strong>
+                            <p>GitHub'ın dosya boyutu limiti var. Bu dosya için Git LFS kullanmanız gerekebilir.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Hata Durum İşaretleri -->
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">⚠ Remote yok</span>
+                        <div class="legend-text">
+                            <strong>GitHub bağlantısı yok</strong>
+                            <p>Bu proje henüz GitHub'a bağlanmamış. "Yeni Remote Ekle" butonunu kullanarak bağlayabilirsiniz.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">⚠ Branch yok</span>
+                        <div class="legend-text">
+                            <strong>Remote branch bulunamadı</strong>
+                            <p>GitHub'da bu branch mevcut değil. İlk push işlemi yapmanız gerekebilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-warning">⚠ Sonuç yok</span>
+                        <div class="legend-text">
+                            <strong>Kontrol edilemedi</strong>
+                            <p>Bu dosya için GitHub durumu belirlenemedi. Dosya boş olabilir veya teknik bir sorun olabilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-danger">❌ Mevcut Değil</span>
+                        <div class="legend-text">
+                            <strong>Dosya/klasör bulunamadı</strong>
+                            <p>Git bu dosyayı takip ediyor ama fiziksel olarak mevcut değil. Silinmiş olabilir.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <span class="github-badge badge-danger">🔒 Erişim Hatası</span>
+                        <div class="legend-text">
+                            <strong>İzin sorunu</strong>
+                            <p>Dosya/klasöre erişim izni yok. Yönetici hakları gerekebilir.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Remote Modal -->
+    <div id="addRemoteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">Yeni Remote Repository Ekle</span>
+                <span class="close" onclick="closeAddRemoteModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">GitHub Repository URL:</label>
+                    <input type="text" id="remoteUrl" class="form-input" 
+                           placeholder="https://github.com/kullanici-adi/repo-adi.git">
+                    <small style="color: #8b949e; font-size: 12px; margin-top: 5px; display: block;">
+                        Örnek: https://github.com/kullanici-adi/repo-adi.git
+                    </small>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                    <button class="remote-btn btn-remove" onclick="closeAddRemoteModal()">İptal</button>
+                    <button class="remote-btn btn-add" onclick="addRemote()">Remote Ekle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global değişkenler
+        let allFilesData = {
+            tracked: [],
+            ignored: [],
+            untracked: [],
+            modified: []
+        };
+
+        // Dosya sayıları için global değişken
+        let fileCounts = {
+            tracked: {loaded: 0, total: 0},
+            ignored: {loaded: 0, total: 0},
+            untracked: {loaded: 0, total: 0}
+        };
+
+        // Sayfa yüklendiğinde analizi başlat
+        document.addEventListener('DOMContentLoaded', function() {
+            analyzeProject();
+        });
+
+        function analyzeProject() {
+            fetch('/api/analyze')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayResults(data);
+                    } else {
+                        showError(data.error || 'Bilinmeyen hata');
+                    }
+                })
+                .catch(error => {
+                    showError('Bağlantı hatası: ' + error.message);
+                });
+        }
+
+        function displayResults(data) {
+            // Loading'i gizle, içeriği göster
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+
+            // Proje yolunu göster
+            document.getElementById('project-path').textContent = data.project_path;
+            
+            // Instance bilgisini güncelle
+            const instanceId = data.project_path.split('\\').pop() || data.project_path.split('/').pop();
+            document.getElementById('instance-info').textContent = `Instance: ${instanceId} | Port: ${window.location.port}`;
+            
+            // Repository durumunu göster
+            displayRepositoryStatus(data.repository_info);
+
+            // İstatistikleri güncelle
+            document.getElementById('tracked-count').textContent = data.tracked_files.count;
+            document.getElementById('ignored-count').textContent = data.ignored_files.count;
+            document.getElementById('untracked-count').textContent = data.untracked_files.count;
+            document.getElementById('modified-count').textContent = 
+                (data.git_status.modified?.length || 0) + 
+                (data.git_status.added?.length || 0) + 
+                (data.git_status.deleted?.length || 0);
+
+            // Dosya verilerini global değişkende sakla
+            allFilesData.tracked = data.tracked_files.files;
+            allFilesData.ignored = data.ignored_files.files;
+            allFilesData.untracked = data.untracked_files.files;
+            allFilesData.modified = data.modified_files_details;
+
+            // Dosya sayılarını sakla
+            fileCounts.tracked = {loaded: data.tracked_files.loaded_count, total: data.tracked_files.total_count};
+            fileCounts.ignored = {loaded: data.ignored_files.loaded_count, total: data.ignored_files.total_count};
+            fileCounts.untracked = {loaded: data.untracked_files.loaded_count, total: data.untracked_files.total_count};
+
+            // Dosya listelerini göster
+            displayFileList('tracked-files', allFilesData.tracked);
+            displayFileList('ignored-files', allFilesData.ignored);
+            displayFileList('untracked-files', allFilesData.untracked);
+            displayFileList('modified-files', allFilesData.modified);
+
+            // "Daha Fazla Yükle" butonlarını göster
+            showLoadMoreButtons(data);
+        }
+
+        function displayFileList(containerId, files) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            if (!files || files.length === 0) {
+                container.innerHTML = '<li class="file-item"><span>Dosya bulunamadı</span></li>';
+                return;
+            }
+
+            files.forEach(file => {
+                const li = document.createElement('li');
+                li.className = 'file-item';
+                
+                const icon = getFileIcon(file.extension || file.path);
+                const size = formatFileSize(file.size);
+                
+                const statusText = file.status ? ` • ${file.status}` : '';
+                
+                // GitHub durumu kontrolü
+                let githubStatus = '';
+                if (file.github_status) {
+                    const status = file.github_status;
+                    
+                    if (status.exists_on_github) {
+                        githubStatus = '<span class="github-badge badge-success" style="margin-left: 8px;" title="GitHub\'da mevcut">✓ GitHub\'da</span>';
+                    } else if (status.status === 'not_found') {
+                        githubStatus = '<span class="github-badge badge-danger" style="margin-left: 8px;" title="GitHub\'da bulunamadı">✗ GitHub\'da yok</span>';
+                    } else if (status.status === 'no_remote') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="GitHub bağlantısı yok">⚠ Remote yok</span>';
+                    } else if (status.status === 'no_remote_branch') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="Remote branch bulunamadı">⚠ Branch yok</span>';
+                    } else if (status.status === 'branch_not_found') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="Branch bulunamadı">⚠ Branch hatası</span>';
+                    } else if (status.status === 'likely_ignored') {
+                        githubStatus = '<span class="github-badge badge-info" style="margin-left: 8px;" title="Muhtemelen .gitignore\'da">ℹ Ignore\'da</span>';
+                    } else if (status.status === 'gitignore_match') {
+                        githubStatus = '<span class="github-badge badge-info" style="margin-left: 8px;" title="' + status.message + '">ℹ .gitignore</span>';
+                    } else if (status.status === 'empty_directory') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="' + status.message + '">📁 Boş Klasör</span>';
+                    } else if (status.status === 'directory_with_files') {
+                        githubStatus = '<span class="github-badge badge-info" style="margin-left: 8px;" title="' + status.message + '">📂 Klasör</span>';
+                    } else if (status.status === 'empty_file') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="' + status.message + '">📄 Boş Dosya</span>';
+                    } else if (status.status === 'large_file') {
+                        githubStatus = '<span class="github-badge badge-danger" style="margin-left: 8px;" title="' + status.message + '">📦 Büyük Dosya</span>';
+                    } else if (status.status === 'file_not_exists') {
+                        githubStatus = '<span class="github-badge badge-danger" style="margin-left: 8px;" title="' + status.message + '">❌ Mevcut Değil</span>';
+                    } else if (status.status === 'permission_denied') {
+                        githubStatus = '<span class="github-badge badge-danger" style="margin-left: 8px;" title="' + status.message + '">🔒 Erişim Hatası</span>';
+                    } else if (status.status === 'no_result') {
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="Git komutu sonuç döndürmedi">⚠ Sonuç yok</span>';
+                    } else {
+                        // Diğer tüm hatalar için - daha detaylı hata mesajı
+                        const errorMsg = status.message || status.status || 'Bilinmeyen durum';
+                        githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="' + errorMsg + '">⚠ ' + status.status + '</span>';
+                    }
+                } else {
+                    // GitHub status bilgisi yoksa
+                    githubStatus = '<span class="github-badge badge-warning" style="margin-left: 8px;" title="GitHub durumu kontrol edilemedi">⚠ Kontrol edilemedi</span>';
+                }
+                
+                li.innerHTML = `
+                    <span class="file-icon">${icon}</span>
+                    <div class="file-info">
+                        <div class="file-name">${file.path}</div>
+                        <div class="file-details">${file.type} • ${file.extension || 'Uzantısız'}${statusText}${githubStatus}</div>
+                    </div>
+                    <span class="file-size">${size}</span>
+                `;
+                
+                container.appendChild(li);
+            });
+        }
+
+        function getFileIcon(pathOrExt) {
+            const ext = pathOrExt.toLowerCase();
+            
+            if (ext.includes('.py')) return '🐍';
+            if (ext.includes('.js')) return '📜';
+            if (ext.includes('.html')) return '🌐';
+            if (ext.includes('.css')) return '🎨';
+            if (ext.includes('.md')) return '📝';
+            if (ext.includes('.json')) return '📋';
+            if (ext.includes('.txt')) return '📄';
+            if (ext.includes('.log')) return '📊';
+            if (ext.includes('.jpg') || ext.includes('.png') || ext.includes('.gif')) return '🖼️';
+            if (ext.includes('.pdf')) return '📕';
+            if (ext.includes('.zip') || ext.includes('.rar')) return '📦';
+            if (pathOrExt.includes('/')) return '📁';
+            
+            return '📄';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function displayRepositoryStatus(repoInfo) {
+            const statusContainer = document.getElementById('repo-status');
+            
+            let statusHtml = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px;">
+                    <div style="display: flex; align-items: center;">
+                        <strong>Branch:</strong> 
+                        <span style="margin-left: 8px; color: #58a6ff;">${repoInfo.current_branch || 'Unknown'}</span>
+                    </div>
+                    <div style="display: flex; align-items: center;">
+                        <strong>Son Commit:</strong> 
+                        <span style="margin-left: 8px; color: #8b949e; font-family: monospace; font-size: 0.9em;">${repoInfo.last_commit || 'None'}</span>
+                    </div>
+                </div>
+            `;
+            
+            if (repoInfo.remote_info) {
+                const remote = repoInfo.remote_info;
+                let statusBadge = '';
+                let statusColor = '';
+                
+                if (remote.connection_status === 'Connected') {
+                    statusBadge = 'Connected';
+                    statusColor = '#238636';
+                } else if (remote.connection_status === 'Repository Not Found') {
+                    statusBadge = 'Repo Deleted';
+                    statusColor = '#da3633';
+                } else if (remote.connection_status === 'Permission Denied') {
+                    statusBadge = 'Access Denied';
+                    statusColor = '#bf8700';
+                } else if (remote.connection_status === 'Connection Failed') {
+                    statusBadge = 'Connection Failed';
+                    statusColor = '#da3633';
+                } else {
+                    statusBadge = 'No Remote';
+                    statusColor = '#bf8700';
+                }
+                
+                statusHtml += `
+                    <div style="margin-top: 15px; padding: 12px; background: #161b22; border: 1px solid #30363d; border-radius: 6px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <div>
+                                <strong>GitHub Durumu:</strong>
+                                <span class="github-badge" style="background: ${statusColor}; margin-left: 8px;">${statusBadge}</span>
+                                ${remote.visibility ? getVisibilityBadge(remote.visibility) : ''}
+                            </div>
+                        </div>
+                        ${remote.remote_url ? `
+                            <div style="margin-top: 8px; font-size: 0.9em; color: #8b949e;">
+                                <strong>Remote URL:</strong> ${remote.remote_url}
+                            </div>
+                        ` : ''}
+                        ${remote.detailed_status ? `
+                            <div style="margin-top: 8px; font-size: 0.9em; color: #8b949e;">
+                                <strong>Detay:</strong> ${remote.detailed_status}
+                            </div>
+                        ` : ''}
+                        ${remote.connection_status === 'Repository Not Found' ? `
+                            <div style="margin-top: 8px; padding: 8px; background: #da3633; border-radius: 4px; font-size: 0.9em;">
+                                🗑️ <strong>Repository Silindi:</strong> GitHub'daki repository bulunamadı! 
+                                Local dosyalar takip ediliyor ama GitHub'a gitmiyor.
+                                <br><br>
+                                <strong>Çözüm:</strong><br>
+                                • Yeni repository oluşturun: <code>git remote set-url origin NEW_URL</code><br>
+                                • Veya remote'u kaldırın: <code>git remote remove origin</code>
+                            </div>
+                        ` : ''}
+                        ${remote.connection_status === 'Connection Failed' ? `
+                            <div style="margin-top: 8px; padding: 8px; background: #da3633; border-radius: 4px; font-size: 0.9em;">
+                                ⚠️ <strong>Bağlantı Hatası:</strong> GitHub repository'ye erişilemiyor! 
+                                Dosyalar sadece local'de takip ediliyor.
+                            </div>
+                        ` : ''}
+                        <div class="remote-actions">
+                            <button class="remote-btn btn-check" onclick="checkRemoteStatus()">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"/>
+                                </svg>
+                                Remote Durumu Kontrol Et
+                            </button>
+                            <button class="remote-btn btn-remove" onclick="removeRemote()" id="remove-btn">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z"/>
+                                </svg>
+                                Remote'u Kaldır
+                            </button>
+                            <button class="remote-btn btn-add" onclick="showAddRemoteModal()">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M7.75 2a.75.75 0 01.75.75V7h4.25a.75.75 0 110 1.5H8.5v4.25a.75.75 0 11-1.5 0V8.5H2.75a.75.75 0 110-1.5H7V2.75A.75.75 0 017.75 2z"/>
+                                </svg>
+                                Yeni Remote Ekle
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            statusContainer.innerHTML = statusHtml;
+        }
+
+        function getVisibilityBadge(visibility) {
+            switch(visibility) {
+                case 'public':
+                    return '<span class="github-badge badge-success" style="margin-left: 8px;" title="Herkese açık repository">🌐 Public</span>';
+                case 'private':
+                    return '<span class="github-badge badge-warning" style="margin-left: 8px;" title="Gizli repository">🔒 Private</span>';
+                default:
+                    return '<span class="github-badge badge-info" style="margin-left: 8px;" title="Visibility durumu bilinmiyor">❓ Unknown</span>';
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = message;
+        }
+
+        function showLoadMoreButtons(data) {
+            // Her kategori için "Daha Fazla Yükle" butonu ekle
+            const categories = [
+                {id: 'tracked', data: data.tracked_files, name: 'GitHub\'a Gönderilmiş'},
+                {id: 'ignored', data: data.ignored_files, name: 'Ignore Edilen'},
+                {id: 'untracked', data: data.untracked_files, name: 'Henüz Eklenmemiş'}
+            ];
+
+            categories.forEach(category => {
+                const container = document.getElementById(`${category.id}-files`);
+                
+                // Önce mevcut "Daha Fazla Yükle" butonlarını temizle
+                const existingButtons = container.querySelectorAll('.load-more-item');
+                existingButtons.forEach(btn => btn.remove());
+                
+                // Sadece gerçekten daha fazla dosya varsa buton ekle
+                const hasMore = category.data && 
+                               category.data.loaded_count && 
+                               category.data.total_count && 
+                               category.data.loaded_count < category.data.total_count;
+                
+                if (hasMore) {
+                    const loadMoreBtn = document.createElement('li');
+                    loadMoreBtn.className = 'file-item load-more-item';
+                    loadMoreBtn.innerHTML = `
+                        <div style="text-align: center; padding: 15px;">
+                            <button onclick="loadMoreFiles('${category.id}')" 
+                                    style="padding: 8px 16px; background: #238636; border: none; border-radius: 4px; color: white; cursor: pointer;">
+                                📥 Daha Fazla Yükle (${category.data.loaded_count}/${category.data.total_count})
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(loadMoreBtn);
+                }
+            });
+        }
+
+        function loadMoreFiles(category) {
+            const currentCount = allFilesData[category].length;
+            
+            // Loading göster
+            const button = event.target;
+            const originalText = button.textContent;
+            button.textContent = 'Yükleniyor...';
+            button.disabled = true;
+
+            fetch(`/api/load-more/${category}?offset=${currentCount}&limit=50`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Yeni dosyaları mevcut listeye ekle
+                        allFilesData[category] = allFilesData[category].concat(data.files);
+                        
+                        // Dosya sayılarını güncelle
+                        fileCounts[category].loaded = allFilesData[category].length;
+                        fileCounts[category].total = data.total_count;
+                        
+                        // Sadece ilgili kategoriyi yeniden göster
+                        displayFileList(`${category}-files`, allFilesData[category]);
+                        
+                        // Sadece bu kategori için buton durumunu güncelle
+                        updateLoadMoreButton(category, data);
+                        
+                    } else {
+                        alert('Yükleme hatası: ' + data.error);
+                        // Hata durumunda butonu eski haline getir
+                        button.textContent = originalText;
+                        button.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    alert('Bağlantı hatası: ' + error.message);
+                    // Hata durumunda butonu eski haline getir
+                    button.textContent = originalText;
+                    button.disabled = false;
+                });
+        }
+
+        function updateLoadMoreButton(category, responseData) {
+            const container = document.getElementById(`${category}-files`);
+            
+            // Mevcut butonları temizle
+            const existingButtons = container.querySelectorAll('.load-more-item');
+            existingButtons.forEach(btn => btn.remove());
+            
+            // Sadece gerçekten daha fazla dosya varsa buton ekle
+            if (responseData.has_more) {
+                const loadMoreBtn = document.createElement('li');
+                loadMoreBtn.className = 'file-item load-more-item';
+                loadMoreBtn.innerHTML = `
+                    <div style="text-align: center; padding: 15px;">
+                        <button onclick="loadMoreFiles('${category}')" 
+                                style="padding: 8px 16px; background: #238636; border: none; border-radius: 4px; color: white; cursor: pointer;">
+                            📥 Daha Fazla Yükle (${allFilesData[category].length}/${responseData.total_count})
+                        </button>
+                    </div>
+                `;
+                container.appendChild(loadMoreBtn);
+            }
+        }
+
+        // Filtreleme Fonksiyonları
+        function filterFiles() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const categoryFilter = document.getElementById('category-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+
+            let totalFound = 0;
+            let categoryResults = {};
+
+            // Her kategori için filtreleme yap
+            ['tracked', 'ignored', 'untracked', 'modified'].forEach(category => {
+                if (categoryFilter === 'all' || categoryFilter === category) {
+                    const filtered = filterFilesByCategory(allFilesData[category], searchTerm, statusFilter);
+                    displayFileList(`${category}-files`, filtered);
+                    categoryResults[category] = filtered.length;
+                    totalFound += filtered.length;
+                } else {
+                    // Kategori filtrelenmişse boş göster
+                    displayFileList(`${category}-files`, []);
+                    categoryResults[category] = 0;
+                }
+            });
+
+            // Sonuçları göster
+            updateFilterResults(totalFound, categoryResults, searchTerm, categoryFilter, statusFilter);
+        }
+
+        function filterFilesByCategory(files, searchTerm, statusFilter) {
+            return files.filter(file => {
+                // Arama terimi kontrolü
+                const matchesSearch = !searchTerm || 
+                    file.path.toLowerCase().includes(searchTerm) ||
+                    (file.extension && file.extension.toLowerCase().includes(searchTerm));
+
+                // Durum filtresi kontrolü
+                const matchesStatus = statusFilter === 'all' || checkStatusMatch(file, statusFilter);
+
+                return matchesSearch && matchesStatus;
+            });
+        }
+
+        function checkStatusMatch(file, statusFilter) {
+            if (!file.github_status) return statusFilter === 'all';
+
+            const status = file.github_status;
+            
+            switch(statusFilter) {
+                case 'github-exists':
+                    return status.exists_on_github === true;
+                case 'github-missing':
+                    return status.exists_on_github === false && status.status === 'not_found';
+                case 'gitignore':
+                    return status.status === 'gitignore_match';
+                case 'empty-dir':
+                    return status.status === 'empty_directory';
+                case 'directory-with-files':
+                    return status.status === 'directory_with_files';
+                case 'empty-file':
+                    return status.status === 'empty_file';
+                case 'large-file':
+                    return status.status === 'large_file';
+                case 'remote-missing':
+                    return status.status === 'no_remote';
+                case 'branch-missing':
+                    return status.status === 'no_remote_branch' || status.status === 'branch_not_found';
+                case 'file-not-exists':
+                    return status.status === 'file_not_exists';
+                case 'permission-denied':
+                    return status.status === 'permission_denied';
+                default:
+                    return true;
+            }
+        }
+
+        function updateFilterResults(totalFound, categoryResults, searchTerm, categoryFilter, statusFilter) {
+            const resultsDiv = document.getElementById('filter-results');
+            
+            let resultText = `${totalFound} dosya bulundu`;
+            
+            if (searchTerm) {
+                resultText += ` • Arama: "${searchTerm}"`;
+            }
+            
+            if (categoryFilter !== 'all') {
+                const categoryNames = {
+                    'tracked': 'GitHub\'a Gönderilmiş',
+                    'ignored': 'Ignore Edilen', 
+                    'untracked': 'Henüz Eklenmemiş',
+                    'modified': 'Değiştirilmiş'
+                };
+                resultText += ` • Kategori: ${categoryNames[categoryFilter]}`;
+            }
+            
+            if (statusFilter !== 'all') {
+                resultText += ` • Durum: ${document.querySelector(`#status-filter option[value="${statusFilter}"]`).textContent}`;
+            }
+
+            // Kategori bazında sonuçlar
+            if (categoryFilter === 'all') {
+                const categoryDetails = Object.entries(categoryResults)
+                    .filter(([_, count]) => count > 0)
+                    .map(([category, count]) => {
+                        const names = {
+                            'tracked': 'Gönderilmiş',
+                            'ignored': 'Ignore', 
+                            'untracked': 'Eklenmemiş',
+                            'modified': 'Değiştirilmiş'
+                        };
+                        return `${names[category]}: ${count}`;
+                    }).join(', ');
+                
+                if (categoryDetails) {
+                    resultText += ` (${categoryDetails})`;
+                }
+            }
+
+            resultsDiv.textContent = resultText;
+        }
+
+        function clearFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('category-filter').value = 'all';
+            document.getElementById('status-filter').value = 'all';
+            
+            // Tüm dosyaları tekrar göster
+            displayFileList('tracked-files', allFilesData.tracked);
+            displayFileList('ignored-files', allFilesData.ignored);
+            displayFileList('untracked-files', allFilesData.untracked);
+            displayFileList('modified-files', allFilesData.modified);
+            
+            // "Daha Fazla Yükle" butonlarını tekrar göster
+            restoreLoadMoreButtons();
+            
+            // Sonuçları temizle
+            document.getElementById('filter-results').textContent = '';
+        }
+
+        function restoreLoadMoreButtons() {
+            // Her kategori için "Daha Fazla Yükle" butonunu kontrol et ve gerekiyorsa ekle
+            const categories = ['tracked', 'ignored', 'untracked'];
+            
+            categories.forEach(category => {
+                const container = document.getElementById(`${category}-files`);
+                const counts = fileCounts[category];
+                
+                // Eğer yüklenen dosya sayısı toplam sayıdan azsa buton ekle
+                if (counts.loaded < counts.total) {
+                    // Mevcut "Daha Fazla Yükle" butonlarını kontrol et
+                    const existingButton = container.querySelector('.load-more-item');
+                    
+                    if (!existingButton) {
+                        const loadMoreBtn = document.createElement('li');
+                        loadMoreBtn.className = 'file-item load-more-item';
+                        loadMoreBtn.innerHTML = `
+                            <div style="text-align: center; padding: 15px;">
+                                <button onclick="loadMoreFiles('${category}')" 
+                                        style="padding: 8px 16px; background: #238636; border: none; border-radius: 4px; color: white; cursor: pointer;">
+                                    📥 Daha Fazla Yükle (${counts.loaded}/${counts.total})
+                                </button>
+                            </div>
+                        `;
+                        container.appendChild(loadMoreBtn);
+                    }
+                }
+            });
+        }
+
+        // Remote Management Functions
+        function checkRemoteStatus() {
+            fetch('/api/check-remote-status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const info = data.remote_info;
+                        const rec = data.recommendations;
+                        
+                        let message = `🔍 Remote Durum Kontrolü:\n\n`;
+                        message += `• Durum: ${info.connection_status}\n`;
+                        message += `• Remote URL: ${info.remote_url || 'Yok'}\n`;
+                        message += `• GitHub Repo: ${info.is_github ? 'Evet' : 'Hayır'}\n\n`;
+                        
+                        if (rec.can_remove) {
+                            message += `⚠️ Öneri: Bu remote bağlantısı çalışmıyor, kaldırabilirsiniz.`;
+                        } else if (rec.is_working) {
+                            message += `✅ Remote bağlantısı çalışıyor!`;
+                        } else if (rec.needs_new_remote) {
+                            message += `💡 Öneri: Yeni bir remote bağlantısı ekleyin.`;
+                        }
+                        
+                        alert(message);
+                    } else {
+                        alert('❌ Hata: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('❌ Bağlantı hatası: ' + error.message);
+                });
+        }
+
+        function removeRemote() {
+            if (!confirm('🗑️ Remote bağlantısını kaldırmak istediğinizden emin misiniz?\n\nBu işlem geri alınamaz!')) {
+                return;
+            }
+
+            fetch('/api/remove-remote', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + data.message);
+                    // Sayfayı yenile
+                    location.reload();
+                } else {
+                    alert('❌ Hata: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('❌ Bağlantı hatası: ' + error.message);
+            });
+        }
+
+        function showAddRemoteModal() {
+            document.getElementById('addRemoteModal').style.display = 'block';
+            document.getElementById('remoteUrl').focus();
+        }
+
+        function closeAddRemoteModal() {
+            document.getElementById('addRemoteModal').style.display = 'none';
+            document.getElementById('remoteUrl').value = '';
+        }
+
+        function addRemote() {
+            const remoteUrl = document.getElementById('remoteUrl').value.trim();
+            
+            if (!remoteUrl) {
+                alert('❌ Lütfen bir GitHub URL\'si girin!');
+                return;
+            }
+
+            if (!remoteUrl.includes('github.com')) {
+                alert('❌ Geçerli bir GitHub URL\'si girin!\nÖrnek: https://github.com/kullanici-adi/repo-adi.git');
+                return;
+            }
+
+            fetch('/api/add-remote', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    remote_url: remoteUrl
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + data.message + '\n\n' + data.connection_test);
+                    closeAddRemoteModal();
+                    // Sayfayı yenile
+                    location.reload();
+                } else {
+                    alert('❌ Hata: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('❌ Bağlantı hatası: ' + error.message);
+            });
+        }
+
+        // Modal dışına tıklayınca kapat
+        window.onclick = function(event) {
+            const modal = document.getElementById('addRemoteModal');
+            if (event.target === modal) {
+                closeAddRemoteModal();
+            }
+        }
+
+        // Enter tuşu ile remote ekle
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && document.getElementById('addRemoteModal').style.display === 'block') {
+                addRemote();
+            }
+        });
+    </script>
+</body>
+</html>
